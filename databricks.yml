@@ -1,0 +1,75 @@
+# The bundle adds a parallel pipeline task to the five-task notebook workflow.
+# Set notify_email before deployment. The catalog variable does not update hard-coded notebook references.
+# Run the default February batch only once, after initial and January loads. Never pass reset to this job.
+# Deploy from a terminal with the Databricks CLI:
+#   databricks bundle validate
+#   databricks bundle deploy -t dev
+#   databricks bundle run retail_daily -t dev
+bundle:
+  name: megamart_masterclass
+
+variables:
+  catalog:
+    default: workspace
+  notify_email:
+    description: Where failure alerts go
+    default: you@example.com
+
+targets:
+  dev:
+    mode: development
+    default: true
+
+resources:
+  pipelines:
+    retail_pipeline:
+      name: retail_pipeline
+      catalog: ${var.catalog}
+      schema: retail_pipeline
+      serverless: true
+      libraries:
+        - notebook:
+            path: ./07_lakeflow_pipeline.py
+      configuration:
+        landing_path: /Volumes/${var.catalog}/retail_raw/landing
+
+  jobs:
+    retail_daily:
+      name: retail_daily
+      parameters:
+        - name: batch
+          default: incremental_2
+      email_notifications:
+        on_failure:
+          - ${var.notify_email}
+      # schedule:                      # uncomment for a daily 06:00 run
+      #   quartz_cron_expression: "0 0 6 * * ?"
+      #   timezone_id: America/New_York
+      #   pause_status: UNPAUSED
+      tasks:                            # no cluster config → serverless
+        - task_key: land_files
+          notebook_task:
+            notebook_path: ./00_setup_and_generate_data.py
+            base_parameters:
+              mode: "{{job.parameters.batch}}"
+        - task_key: bronze
+          depends_on: [{ task_key: land_files }]
+          max_retries: 1                # Retry the Bronze task once after a failure.
+          notebook_task:
+            notebook_path: ./02_bronze_ingestion.py
+        - task_key: silver
+          depends_on: [{ task_key: bronze }]
+          notebook_task:
+            notebook_path: ./03_silver_transformations.py
+        - task_key: gold
+          depends_on: [{ task_key: silver }]
+          notebook_task:
+            notebook_path: ./05_gold_and_analytics.sql
+        - task_key: dq_checks
+          depends_on: [{ task_key: gold }]
+          notebook_task:
+            notebook_path: ./08_jobs_and_dq_checks.py
+        - task_key: pipeline
+          depends_on: [{ task_key: land_files }]
+          pipeline_task:
+            pipeline_id: ${resources.pipelines.retail_pipeline.id}
