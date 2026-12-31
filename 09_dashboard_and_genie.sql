@@ -59,9 +59,8 @@ ORDER BY returns DESC;
 
 -- COMMAND ----------
 
--- 6 · AI_QUERY — Optional summary. The next line contains a stray 09 before SELECT.
--- Correct that prefix before running this statement alone. Check endpoint availability first.
-09SELECT ai_query(
+-- 6 · AI_QUERY — Optional summary. Check endpoint availability first.
+SELECT ai_query(
   'databricks-meta-llama-3-3-70b-instruct',
   concat('You are a retail analyst. In 4 short bullet points, summarise these findings for a CFO: ',
          to_json(collect_list(named_struct('store', store_name, 'refund_pct', refund_pct_of_revenue,
@@ -70,9 +69,11 @@ ORDER BY returns DESC;
 FROM v_store_refund_scorecard;
 
 
--- Genie prompt only. Stop SQL execution above this line.
-Recalculate the product return rate for August 2025.
-Aggregate sales and returns separately by order_id and product_id before joining them.
-Use a LEFT JOIN to retain products sold without returns. Include subsequent returns associated with August purchases.
-Show product name, units sold, units returned and return rate, sorted by return rate descending.
+-- COMMAND ----------
+
+-- Genie prompt: paste the text below into Genie, without the leading dashes.
+-- Recalculate the product return rate for August 2025.
+-- Aggregate sales and returns separately by order_id and product_id before joining them.
+-- Use a LEFT JOIN to retain products sold without returns. Include subsequent returns associated with August purchases.
+-- Show product name, units sold, units returned and return rate, sorted by return rate descending.
 

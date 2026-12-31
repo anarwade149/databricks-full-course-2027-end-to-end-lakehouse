@@ -1,4 +1,6 @@
-# Databricks End-to-End Masterclass — *The MegaMart Refund Mystery*
+# Databricks Full Course 2027 | Build an End-to-End Lakehouse
+
+### Project: *The MegaMart Refund Mystery*
 
 A hands-on Databricks project on **Databricks Free Edition**. One retail dataset, raw files to AI/BI dashboard, and a real case to solve along the way.
 
